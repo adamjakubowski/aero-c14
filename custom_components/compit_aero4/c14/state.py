@@ -1,6 +1,6 @@
 """Transport-independent AERO 4 state with per-field freshness, no command path."""
 from copy import deepcopy
-from .decode import STATE_FIELDS, decode
+from .decode import REPORT_LAYOUT_AERO4, STATE_FIELDS, check_report_layout, decode
 from .protocol import Frame
 
 
@@ -8,10 +8,11 @@ PARAMETER_CACHE_NS = 1_200_000_000_000
 
 
 class Aero4State:
-    def __init__(self, *, stale_after_ns: int):
+    def __init__(self, *, stale_after_ns: int, report_layout: str = REPORT_LAYOUT_AERO4):
         if type(stale_after_ns) is not int or stale_after_ns <= 0:
             raise ValueError("stale_after_ns must be a positive integer")
         self.stale_after_ns = stale_after_ns
+        self.report_layout = check_report_layout(report_layout)
         self.reset()
 
     def reset(self):
@@ -21,7 +22,7 @@ class Aero4State:
         self.last_aero_observed_ns = None
 
     def update(self, frame: Frame):
-        data = decode(frame)
+        data = decode(frame, report_layout=self.report_layout)
         if not data["valid"]:
             return False
         observed = frame.last_observed_ns

@@ -117,6 +117,10 @@ def decode(frame: Frame, *, raw_only: bool = False,
             (26,), unknown_reason="unsupported_value")
         put("boost_active", bool(f[27] & 8), (27,), mask=8)
         put("bypass_reported_open", bool(f[28] & 0x20), (28,), mask=0x20)
+        # Not verified on AERO 3 (never changed during tests); kept at the AERO 4 positions.
+        put("defrost_active", bool(f[27] & 0x20), (27,), mask=0x20)
+        put("gwc_reported_active", bool(f[28] & 0x04), (28,), mask=0x04)
+        put("ao3_percent", _percent(f[22]), (22,))
     elif frame.key == "E4/21/63":
         result["role"] = "aero_reported_state"
         result["report_layout"] = REPORT_LAYOUT_AERO4

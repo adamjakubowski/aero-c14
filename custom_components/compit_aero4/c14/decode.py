@@ -113,6 +113,9 @@ def decode(frame: Frame, *, raw_only: bool = False,
         temp("extract_temperature", 18)
         put("fan_a_percent", _percent(f[24]), (24,))
         put("fan_b_percent", _percent(f[25]), (25,))
+        put("ventilation_reported_level", {0: "stopped", 1: "B1", 2: "B2", 3: "B3", 4: "boost"}.get(f[26]),
+            (26,), unknown_reason="unsupported_value")
+        put("boost_active", bool(f[27] & 8), (27,), mask=8)
         put("bypass_reported_open", bool(f[28] & 0x20), (28,), mask=0x20)
     elif frame.key == "E4/21/63":
         result["role"] = "aero_reported_state"

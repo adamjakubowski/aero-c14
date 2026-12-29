@@ -53,10 +53,9 @@ def _valid(frame: Frame) -> bool:
 
 def decode(frame: Frame, *, raw_only: bool = False,
            report_layout: str = REPORT_LAYOUT_AERO4) -> dict:
-    check_report_layout(report_layout)
     f = frame.raw
     valid = _valid(frame)
-    result = {"device": "AERO 4", "valid": valid, "frame_key": frame.key,
+    result = {"device": device_model(report_layout), "valid": valid, "frame_key": frame.key,
               "group_key": frame.group_key, "role": "unmapped", "values": {},
               "quality": {}, "known_masks": {},
               "unknown_offsets": list(range(4, 29)), "unknown_bits": {}}
@@ -103,10 +102,7 @@ def decode(frame: Frame, *, raw_only: bool = False,
             mask=7, unknown_reason="unsupported_value")
         put("boost_requested", bool(f[27] & 0x20), (27,), mask=0x20)
     elif frame.key == "E4/21/63" and report_layout == REPORT_LAYOUT_AERO3:
-        # AERO 3 / AERO 3B report (verified against Nano INFO): 12-13 repeat the intake,
-        # then supply, exhaust and extract.
         result["role"] = "aero_reported_state"
-        result["report_layout"] = REPORT_LAYOUT_AERO3
         temp("outdoor_temperature", 10)
         temp("supply_temperature", 14)
         temp("exhaust_temperature", 16)
@@ -117,15 +113,13 @@ def decode(frame: Frame, *, raw_only: bool = False,
             (26,), unknown_reason="unsupported_value")
         put("boost_active", bool(f[27] & 8), (27,), mask=8)
         put("bypass_reported_open", bool(f[28] & 0x20), (28,), mask=0x20)
-        # Not verified on AERO 3 (never changed during tests); kept at the AERO 4 positions.
-        put("defrost_active", bool(f[27] & 0x20), (27,), mask=0x20)
-        put("gwc_reported_active", bool(f[28] & 0x04), (28,), mask=0x04)
-        put("ao3_percent", _percent(f[22]), (22,))
     elif frame.key == "E4/21/63":
         result["role"] = "aero_reported_state"
-        result["report_layout"] = REPORT_LAYOUT_AERO4
         temp("outdoor_temperature", 10)
         temp("supply_temperature", 12)
+        for name, offset in (("exhaust_temperature", 16), ("extract_temperature", 17)):
+            encoded = f[offset]
+            put(name, encoded - 40 if encoded < 0x7E else None, (offset,))
         
         
         put("ventilation_reported_level", {0: "stopped", 1: "B1", 2: "B2", 3: "B3", 4: "boost"}.get(f[8] & 7),
@@ -152,7 +146,7 @@ def decode(frame: Frame, *, raw_only: bool = False,
         put("filter_maintenance_due", reminder, (25,), mask=0x10)
         put("ventilation_mode_requested", {0: "stopped", 1: "B1", 2: "B2", 3: "B3", 5: "schedule"}.get(f[28]),
             (28,), unknown_reason="unsupported_value")
-    elif frame.key == "E5/21/63":
+    elif frame.key == "E5/21/63" and report_layout == REPORT_LAYOUT_AERO4:
         result["role"] = "aero_secondary_report"
         temp("exhaust_temperature", 16)
         temp("extract_temperature", 18)

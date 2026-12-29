@@ -9,7 +9,7 @@ from .const import (
     CONF_BAUD, CONF_STOPBITS, CONF_STALE_AFTER, CONF_CONNECT_TIMEOUT, CONF_LOCAL_POLLING,
     CONF_REPORT_LAYOUT,
 )
-from .c14.decode import REPORT_LAYOUT_AERO4, REPORT_LAYOUTS
+from .c14.decode import REPORT_LAYOUT_AERO3, REPORT_LAYOUT_AERO4, REPORT_LAYOUTS
 from .settings import endpoint_key, transport_config
 
 
@@ -62,6 +62,11 @@ class Aero4ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 endpoint = CONF_SERIAL_PORT if kind == 'serial' else CONF_HOST
                 data[endpoint] = data[endpoint].strip()
                 data[CONF_TRANSPORT] = kind
+                if data[CONF_REPORT_LAYOUT] == REPORT_LAYOUT_AERO3:
+                    data[CONF_LOCAL_POLLING] = False
+                    data['clock_sync'] = False
+                else:
+                    data.pop(CONF_REPORT_LAYOUT)
                 transport_config(data)
                 target = self._entry()
                 for entry in self._async_current_entries():

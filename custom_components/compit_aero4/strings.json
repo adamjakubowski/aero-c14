@@ -34,7 +34,7 @@
         },
         "data_description": {
           "disable_gateway_detection": "Detection is enabled by default. Select only to work around false detections. When disabled, you are responsible for keeping iNext and other C14 gateways disconnected from this bus while Home Assistant polls locally.",
-          "report_layout": "Choose the AERO controller model. AERO 3 and AERO 3B send the supply, exhaust and extract temperatures in a different place than AERO 4."
+          "report_layout": "Choose the AERO controller model. AERO 3 and AERO 3B send the supply, exhaust and extract temperatures in a different place than AERO 4. AERO 3 / AERO 3B mode supports passive monitoring only."
         }
       },
       "tcp": {
@@ -54,7 +54,7 @@
         },
         "data_description": {
           "disable_gateway_detection": "Detection is enabled by default. Select only to work around false detections. When disabled, you are responsible for keeping iNext and other C14 gateways disconnected from this bus while Home Assistant polls locally.",
-          "report_layout": "Choose the AERO controller model. AERO 3 and AERO 3B send the supply, exhaust and extract temperatures in a different place than AERO 4."
+          "report_layout": "Choose the AERO controller model. AERO 3 and AERO 3B send the supply, exhaust and extract temperatures in a different place than AERO 4. AERO 3 / AERO 3B mode supports passive monitoring only."
         }
       }
     },

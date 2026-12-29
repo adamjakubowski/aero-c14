@@ -1,6 +1,6 @@
 """Transport-independent AERO 4 state with per-field freshness, no command path."""
 from copy import deepcopy
-from .decode import REPORT_LAYOUT_AERO4, STATE_FIELDS, check_report_layout, decode
+from .decode import REPORT_LAYOUT_AERO4, STATE_FIELDS, check_report_layout, decode, device_model
 from .protocol import Frame
 
 
@@ -18,6 +18,7 @@ class Aero4State:
     def reset(self):
         """Connection reset: await new data rather than revive a cache."""
         self._fields = {}
+        self._coarse_temperatures = {}
         self.last_frame_observed_ns = None
         self.last_aero_observed_ns = None
 
@@ -34,7 +35,11 @@ class Aero4State:
         if data["role"] in ("aero_reported_state", "aero_secondary_report"):
             self.last_aero_observed_ns = observed
         for name, value in data["values"].items():
-            self._fields[name] = {"value": value, "observed_ns": observed,
+            target = self._fields
+            if (self.report_layout == REPORT_LAYOUT_AERO4 and frame.key == "E4/21/63"
+                    and name in ("exhaust_temperature", "extract_temperature")):
+                target = self._coarse_temperatures
+            target[name] = {"value": value, "observed_ns": observed,
                 "source_key": frame.key, "source_offset": frame.offset,
                 **deepcopy(data["quality"][name])}
         return True
@@ -65,11 +70,17 @@ class Aero4State:
 
         fields = {name: field(self._fields.get(name), parameter=(name.startswith('parameter_') or
                     name in ('bypass_readback','boost_readback','ventilation_mode_readback'))) for name in STATE_FIELDS}
+        for name, info in self._coarse_temperatures.items():
+            if fields[name]["status"] == "known":
+                continue
+            fallback = field(info)
+            if fallback["status"] == "known" or name not in self._fields:
+                fields[name] = fallback
         
         
         if fields['room_humidity_precise']['status'] == 'known':
             fields['room_humidity'] = deepcopy(fields['room_humidity_precise'])
-        return {"device": "AERO 4", "at_elapsed_ns": now_ns,
+        return {"device": device_model(self.report_layout), "at_elapsed_ns": now_ns,
                 "stale_after_seconds": self.stale_after_ns / 1e9,
                 "parameter_stale_after_seconds": max(self.stale_after_ns, PARAMETER_CACHE_NS) / 1e9,
                 "bus_online": online(self.last_frame_observed_ns),

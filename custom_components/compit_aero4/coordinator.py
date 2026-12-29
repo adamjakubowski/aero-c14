@@ -128,7 +128,7 @@ class Aero4Coordinator(DataUpdateCoordinator):
             raise RuntimeError('Coordinator already started')
         self._task = self.entry.async_create_background_task(
             self.hass, self._run(), f'{DOMAIN} receiver')
-        if self.entry.data.get('clock_sync', False):
+        if self.receiver.polling.enabled and self.entry.data.get('clock_sync', False):
             self._clock_task = self.entry.async_create_background_task(
                 self.hass, self._sync_clock_loop(), f'{DOMAIN} clock sync')
 

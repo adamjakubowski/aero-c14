@@ -72,7 +72,7 @@ class LocalPolling:
             if schedule_addresses.intersection(self.read_batches[i]))
         self.background_batches = tuple(i for i in self.unique_batch_indices
             if i not in self.card_batches + self.schedule_batches)
-        self.enabled = enabled
+        self.enabled = enabled and self.report_layout == REPORT_LAYOUT_AERO4
         self.blocked = self.fault = False
         self.failures = self.successes = self.consecutive_failures = 0
         self.successful_read_windows = 0
